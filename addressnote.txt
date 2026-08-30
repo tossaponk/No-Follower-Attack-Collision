@@ -1,0 +1,134 @@
+REL::Relocation<std::uintptr_t> MeleeHook{ REL::ID(38603) }; //+45A
+1.6.1170
+SkyrimSE.exe+6B98AD - 45 0FB6 CD            - movzx r9d,r13b
+SkyrimSE.exe+6B98B1 - 45 33 C0              - xor r8d,r8d
+SkyrimSE.exe+6B98B4 - 48 8B D6              - mov rdx,rsi
+SkyrimSE.exe+6B98B7 - 48 8B CF              - mov rcx,rdi
+SkyrimSE.exe+6B98BA - E8 B10F0000           - call SkyrimSE.exe+6BA870 <<<<<<
+SkyrimSE.exe+6B98BF - BA FFFFFFFF           - mov edx,FFFFFFFF
+SkyrimSE.exe+6B98C4 - 48 8B CF              - mov rcx,rdi
+SkyrimSE.exe+6B98C7 - E8 C4D40000           - call SkyrimSE.exe+6C6D90
+1.7.104
+SkyrimSE.exe+6CC32D - 45 0FB6 CD            - movzx r9d,r13b
+SkyrimSE.exe+6CC331 - 45 33 C0              - xor r8d,r8d
+SkyrimSE.exe+6CC334 - 48 8B D6              - mov rdx,rsi
+SkyrimSE.exe+6CC337 - 48 8B CF              - mov rcx,rdi
+SkyrimSE.exe+6CC33A - E8 B10F0000           - call SkyrimSE.exe+6CD2F0
+SkyrimSE.exe+6CC33F - BA FFFFFFFF           - mov edx,FFFFFFFF
+SkyrimSE.exe+6CC344 - 48 8B CF              - mov rcx,rdi
+SkyrimSE.exe+6CC347 - E8 34D50000           - call SkyrimSE.exe+6D9880
+
+
+REL::Relocation<std::uintptr_t> SweepHook{ REL::ID(38603) }; //+40A
+1.6.1170
+SkyrimSE.exe+6B985E - 45 33 C9              - xor r9d,r9d
+SkyrimSE.exe+6B9861 - 45 33 C0              - xor r8d,r8d
+SkyrimSE.exe+6B9864 - 48 8B D3              - mov rdx,rbx
+SkyrimSE.exe+6B9867 - 48 8B CF              - mov rcx,rdi
+SkyrimSE.exe+6B986A - E8 01100000           - call SkyrimSE.exe+6BA870 <<<<<<
+SkyrimSE.exe+6B986F - 90                    - nop 
+SkyrimSE.exe+6B9870 - 48 85 DB              - test rbx,rbx
+SkyrimSE.exe+6B9873 - 74 1E                 - je SkyrimSE.exe+6B9893
+1.7.104
+SkyrimSE.exe+6CC2DE - 45 33 C9              - xor r9d,r9d
+SkyrimSE.exe+6CC2E1 - 45 33 C0              - xor r8d,r8d
+SkyrimSE.exe+6CC2E4 - 48 8B D3              - mov rdx,rbx
+SkyrimSE.exe+6CC2E7 - 48 8B CF              - mov rcx,rdi
+SkyrimSE.exe+6CC2EA - E8 01100000           - call SkyrimSE.exe+6CD2F0
+SkyrimSE.exe+6CC2EF - 90                    - nop 
+SkyrimSE.exe+6CC2F0 - 48 85 DB              - test rbx,rbx
+SkyrimSE.exe+6CC2F3 - 74 1E                 - je SkyrimSE.exe+6CC313
+
+
+REL::Relocation<std::uintptr_t> arrowHook{ REL::ID(44218) }; //+90
+1.6.1170
+SkyrimSE.exe+7EE2F4 - 45 33 C9              - xor r9d,r9d
+SkyrimSE.exe+7EE2F7 - 4C 8B C6              - mov r8,rsi
+SkyrimSE.exe+7EE2FA - 48 8B D5              - mov rdx,rbp
+SkyrimSE.exe+7EE2FD - 48 8B CF              - mov rcx,rdi
+SkyrimSE.exe+7EE300 - E8 6BC5ECFF           - call SkyrimSE.exe+6BA870 <<<<<<
+SkyrimSE.exe+7EE305 - 90                    - nop 
+SkyrimSE.exe+7EE306 - 48 85 DB              - test rbx,rbx
+SkyrimSE.exe+7EE309 - 74 1E                 - je SkyrimSE.exe+7EE329
+1.7.104
+SkyrimSE.exe+802FC4 - 45 33 C9              - xor r9d,r9d
+SkyrimSE.exe+802FC7 - 4C 8B C6              - mov r8,rsi
+SkyrimSE.exe+802FCA - 48 8B D5              - mov rdx,rbp
+SkyrimSE.exe+802FCD - 48 8B CF              - mov rcx,rdi
+SkyrimSE.exe+802FD0 - E8 1BA3ECFF           - call SkyrimSE.exe+6CD2F0
+SkyrimSE.exe+802FD5 - 90                    - nop 
+SkyrimSE.exe+802FD6 - 48 85 DB              - test rbx,rbx
+SkyrimSE.exe+802FD9 - 74 1E                 - je SkyrimSE.exe+802FF9
+
+
+stl::write_thunk_call<MagicProjectileHitHook>( REL::ID( 44206 ).address() + 0x218 );
+1.6.1170
+SkyrimSE.exe+7EC5FC - 4D 8B CE              - mov r9,r14
+SkyrimSE.exe+7EC5FF - 4C 8B C6              - mov r8,rsi
+SkyrimSE.exe+7EC602 - 49 8B D4              - mov rdx,r12
+SkyrimSE.exe+7EC605 - 49 8B CF              - mov rcx,r15
+SkyrimSE.exe+7EC608 - E8 330CDDFF           - call SkyrimSE.exe+5BD240
+1.7.104
+SkyrimSE.exe+8012CC - 4D 8B CE              - mov r9,r14
+SkyrimSE.exe+8012CF - 4C 8B C6              - mov r8,rsi
+SkyrimSE.exe+8012D2 - 49 8B D4              - mov rdx,r12
+SkyrimSE.exe+8012D5 - 49 8B CF              - mov rcx,r15
+SkyrimSE.exe+8012D8 - E8 B3AADCFF           - call SkyrimSE.exe+5CBD90
+
+
+stl::write_thunk_call<MagicProjectileHitEventHook>( REL::ID( 44205 ).address() + 0x18A );
+1.6.1170
+SkyrimSE.exe+7EC2A9 - 4C 8B 8C 24 C8000000  - mov r9,[rsp+000000C8]
+SkyrimSE.exe+7EC2B1 - 4C 8B C5              - mov r8,rbp
+SkyrimSE.exe+7EC2B4 - 49 8B D6              - mov rdx,r14
+SkyrimSE.exe+7EC2B7 - 48 8B CF              - mov rcx,rdi
+SkyrimSE.exe+7EC2BA - E8 C10A0000           - call SkyrimSE.exe+7ECD80
+1.7.104
+SkyrimSE.exe+800F79 - 4C 8B 8C 24 C8000000  - mov r9,[rsp+000000C8]
+SkyrimSE.exe+800F81 - 4C 8B C5              - mov r8,rbp
+SkyrimSE.exe+800F84 - 49 8B D6              - mov rdx,r14
+SkyrimSE.exe+800F87 - 48 8B CF              - mov rcx,rdi
+SkyrimSE.exe+800F8A - E8 C10A0000           - call SkyrimSE.exe+801A50
+
+
+stl::write_thunk_call<MagicExplosionHitHook>( REL::ID( 34410 ).address() + 0xB9A ); // BAA in 1.7.104
+1.6.1170
+SkyrimSE.exe+5BCCED - 74 25                 - je SkyrimSE.exe+5BCD14
+SkyrimSE.exe+5BCCEF - 90                    - nop 
+SkyrimSE.exe+5BCCF0 - 48 8B 13              - mov rdx,[rbx]
+SkyrimSE.exe+5BCCF3 - 48 8D 8D 90010000     - lea rcx,[rbp+NoFollowerAttackCollisionPlus.dtor_list_head+30]
+SkyrimSE.exe+5BCCFA - E8 01410000           - call SkyrimSE.exe+5C0E00 <<<<<<
+SkyrimSE.exe+5BCCFF - 83 F8 01              - cmp eax,01
+SkyrimSE.exe+5BCD02 - 75 09                 - jne SkyrimSE.exe+5BCD0D
+SkyrimSE.exe+5BCD04 - 48 83 C3 08           - add rbx,08
+SkyrimSE.exe+5BCD08 - 48 3B DE              - cmp rbx,rsi
+1.7.104
+SkyrimSE.exe+5CB83B - 74 27                 - je SkyrimSE.exe+5CB864
+SkyrimSE.exe+5CB83D - 0F1F 00               - nop dword ptr [rax]
+SkyrimSE.exe+5CB840 - 48 8B 13              - mov rdx,[rbx]
+SkyrimSE.exe+5CB843 - 48 8D 8D 90010000     - lea rcx,[rbp+po3_Tweaks.dtor_list_head+30]
+SkyrimSE.exe+5CB84A - E8 01410000           - call SkyrimSE.exe+5CF950 <<<<<<
+SkyrimSE.exe+5CB84F - 83 F8 01              - cmp eax,01
+SkyrimSE.exe+5CB852 - 75 09                 - jne SkyrimSE.exe+5CB85D
+SkyrimSE.exe+5CB854 - 48 83 C3 08           - add rbx,08
+SkyrimSE.exe+5CB858 - 48 3B DE              - cmp rbx,rsi
+
+
+stl::write_thunk_call<ProjectileExplosionHitHook>( REL::ID( 43847 ).address() + 0x18B );
+1.6.1170
+SkyrimSE.exe+7D0FDE - 44 0FB6 C8            - movzx r9d,al
+SkyrimSE.exe+7D0FE2 - 45 33 C0              - xor r8d,r8d
+SkyrimSE.exe+7D0FE5 - 48 8B D7              - mov rdx,rdi
+SkyrimSE.exe+7D0FE8 - 48 8B CE              - mov rcx,rsi
+SkyrimSE.exe+7D0FEB - E8 00010000           - call SkyrimSE.exe+7D10F0 <<<<<<
+SkyrimSE.exe+7D0FF0 - 48 8B D8              - mov rbx,rax
+SkyrimSE.exe+7D0FF3 - EB 0C                 - jmp SkyrimSE.exe+7D1001
+SkyrimSE.exe+7D0FF5 - 48 3B 3D 9C669602     - cmp rdi,[SkyrimSE.exe+3137698]
+1.7.104
+SkyrimSE.exe+7E5BEE - 44 0FB6 C8            - movzx r9d,al
+SkyrimSE.exe+7E5BF2 - 45 33 C0              - xor r8d,r8d
+SkyrimSE.exe+7E5BF5 - 48 8B D7              - mov rdx,rdi
+SkyrimSE.exe+7E5BF8 - 48 8B CE              - mov rcx,rsi
+SkyrimSE.exe+7E5BFB - E8 00010000           - call SkyrimSE.exe+7E5D00
+SkyrimSE.exe+7E5C00 - 48 8B D8              - mov rbx,rax
+

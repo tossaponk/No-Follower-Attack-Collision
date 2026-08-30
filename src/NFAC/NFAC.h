@@ -99,7 +99,7 @@ namespace Loki {
 		NoFollowerAttackCollision() {
 			CSimpleIniA ini;
 			ini.SetUnicode();
-			auto filename = L"Data/SKSE/Plugins/loki_NFAC.ini";
+			auto filename = L"Data/SKSE/Plugins/NoFollowerAttackCollisionPlus.ini";
 			SI_Error rc = ini.LoadFile(filename);
 
 			toggleKey = ini.GetLongValue("SETTINGS", "key", -1);
@@ -124,7 +124,7 @@ namespace Loki {
 		{
 			static void thunk( RE::MagicCaster* a_magicCaster, void* a_unk1, RE::Projectile* a_projectile, RE::TESObjectREFR* a_target, float a_unk2, float a_unk3 )
 			{
-				auto attacker = a_magicCaster->GetCaster();
+				auto attacker = a_magicCaster->GetCasterAsActor();
 
 				// This function is only called when there is at least one hostile effect so we don't need additional check
 				if( attacker && a_target &&
@@ -235,7 +235,7 @@ namespace Loki {
 				// Cancel all effects if at least one of effect is hostile and target is friendly
 				if( a_hitData->spell->hostileCount > 0 )
 				{
-					auto attacker = a_hitData->caster->GetCaster();
+					auto attacker = a_hitData->caster->GetCasterAsActor();
 					if( attacker && a_target &&
 						attacker->Is( RE::FormType::ActorCharacter ) &&
 						a_target->Is( RE::FormType::ActorCharacter ) &&
@@ -251,7 +251,7 @@ namespace Loki {
 				// Cancel all effects if at least one of effect is hostile and target is friendly
 				if( a_hitData->spell->hostileCount > 0 )
 				{
-					auto attacker = a_hitData->caster->GetCaster();
+					auto attacker = a_hitData->caster->GetCasterAsActor();
 					if( attacker && a_target &&
 						attacker->Is( RE::FormType::ActorCharacter ) &&
 						a_target->Is( RE::FormType::ActorCharacter ) &&
@@ -289,42 +289,95 @@ namespace Loki {
 		// Magic hits include both from projectile and explosion
 		static void InstallMagicHitHook()
 		{
-#ifdef SKYRIM_SUPPORT_AE
-			// 44206+0x218
-			// SkyrimSE.exe+0x780F50+0x218
-			stl::write_thunk_call<MagicProjectileHitHook>( REL::ID( 44206 ).address() + 0x218 );
+			/*
+			SkyrimSE.exe+8012CC - 4D 8B CE              - mov r9,r14
+			SkyrimSE.exe+8012CF - 4C 8B C6              - mov r8,rsi
+			SkyrimSE.exe+8012D2 - 49 8B D4              - mov rdx,r12
+			SkyrimSE.exe+8012D5 - 49 8B CF              - mov rcx,r15
+			SkyrimSE.exe+8012D8 - E8 B3AADCFF           - call SkyrimSE.exe+5CBD90 <<<<<<
+			*/
+			//stl::write_thunk_call<MagicProjectileHitHook>( REL::ID( 44206 ).address() + 0x218 );
+			auto addr = util::FindPatternInFunction( 
+				REL::Relocation<uintptr_t>( RELOCATION_AUTO(43015, 44206) ).address(), 
+				"4D 8B CE 4C 8B C6 49 8B D4 49 8B CF E8" );
 
-			// SkyrimSE.exe+0780E1A -> 44205+0x18A
-			stl::write_thunk_call<MagicProjectileHitEventHook>( REL::ID( 44205 ).address() + 0x18A );
+			if( !addr )
+				REX::FAIL( "Cannot find target instruction for MagicProjectileHitHook" );
 
-			// SkyrimSE.exe+056826A -> 34410+0xB9A
-			stl::write_thunk_call<MagicExplosionHitHook>( REL::ID( 34410 ).address() + 0xB9A );
+			stl::write_thunk_call<MagicProjectileHitHook>( addr + 12 );
+			REX::INFO( "MagicProjectileHitHook installed" );
 
-			// SkyrimSE.exe+0765B4B -> 43847+0x18B
-			stl::write_thunk_call<ProjectileExplosionHitHook>( REL::ID( 43847 ).address() + 0x18B );
-#else
-			// SkyrimSE.exe+0x7528E0+0x216 -> 43015+0x216
-			stl::write_thunk_call<MagicProjectileHitHook>( REL::ID( 43015 ).address() + 0x216 );
+			/*
+			SkyrimSE.exe+800F79 - 4C 8B 8C 24 C8000000  - mov r9,[rsp+000000C8]
+			SkyrimSE.exe+800F81 - 4C 8B C5              - mov r8,rbp
+			SkyrimSE.exe+800F84 - 49 8B D6              - mov rdx,r14
+			SkyrimSE.exe+800F87 - 48 8B CF              - mov rcx,rdi
+			SkyrimSE.exe+800F8A - E8 C10A0000           - call SkyrimSE.exe+801A50 <<<<<<
+			*/
+			//stl::write_thunk_call<MagicProjectileHitEventHook>( REL::ID( 44205 ).address() + 0x18A );
+			addr = util::FindPatternInFunction( 
+				REL::Relocation<uintptr_t>( RELOCATION_AUTO(43014, 44205) ).address(), 
+				"4C 8B 8C 24 C8 00 00 00 4C 8B C5 49 8B D6 48 8B CF E8" );
 
-			// SkyrimSE.exe+0x752620+0x1EA -> 43014+0x1EA
-			stl::write_thunk_call<MagicProjectileHitEventHook>( REL::ID( 43014 ).address() + 0x1EA );
+			if( !addr )
+				REX::FAIL( "Cannot find target instruction for MagicProjectileHitEventHook" );
 
-			// SkyrimSE.exe+0x551B80+0x73 -> 33686+0x73
-			auto& trampoline = SKSE::GetTrampoline();
-			REL::Relocation<uintptr_t> hook( REL::ID( 33686 ), 0x73 );
-			MagicExplosionHitHook::Patch patch( hook.address() + 5 );
-			SKSE::AllocTrampoline( 14 + patch.getSize() );
-			uintptr_t code = (uintptr_t)trampoline.allocate( patch );
-			trampoline.write_branch<5>( hook.address(), code );
+			stl::write_thunk_call<MagicProjectileHitEventHook>( addr + 17 );
+			REX::INFO( "MagicProjectileHitEventHook installed" );
 
-			// SkyrimSE.exe+0x7391C0+0x189 -> 42675+0x189
-			stl::write_thunk_call<ProjectileExplosionHitHook>( REL::ID( 42675 ).address() + 0x189 );
-#endif
+			// Pattern scan does not works with SE as this function call does not exists
+			if( Runtime::version <= SKSE::RUNTIME_SSE_1_5_97 )
+			{
+				auto& trampoline = REL::GetTrampoline();
+				REL::Relocation<uintptr_t> hook( REL::ID( 33686 ), 0x73 );
+				MagicExplosionHitHook::Patch patch( hook.address() + 5 );
+				uintptr_t code = (uintptr_t)trampoline.allocate( patch );
+				trampoline.write_jmp<5>( hook.address(), code );
+			}
+			else
+			{
+				/*
+				SkyrimSE.exe+5CB840 - 48 8B 13              - mov rdx,[rbx]
+				SkyrimSE.exe+5CB843 - 48 8D 8D 90010000     - lea rcx,[rbp+00000190]
+				SkyrimSE.exe+5CB84A - E8 01410000           - call SkyrimSE.exe+5CF950 <<<<<<
+				SkyrimSE.exe+5CB84F - 83 F8 01              - cmp eax,01 < return int32?
+				SkyrimSE.exe+5CB852 - 75 09                 - jne SkyrimSE.exe+5CB85D
+				*/
+				//stl::write_thunk_call<MagicExplosionHitHook>( REL::ID( 34410 ).address() + 0xB9A ); // BAA in 1.7.104
+				addr = util::FindPatternInFunction( 
+					REL::Relocation<uintptr_t>( REL::ID(34410) ).address(), 
+					"48 8B 13 48 8D 8D 90 01 00 00 E8 ?? ?? ?? ?? 83 F8 01" );
+
+				if( !addr )
+					REX::FAIL( "Cannot find target instruction for MagicExplosionHitHook" );
+
+				stl::write_thunk_call<MagicExplosionHitHook>( addr + 10 );
+			}
+
+			REX::INFO( "MagicExplosionHitHook installed" );
+
+			/*
+			SkyrimSE.exe+7E5BEE - 44 0FB6 C8            - movzx r9d,al
+			SkyrimSE.exe+7E5BF2 - 45 33 C0              - xor r8d,r8d
+			SkyrimSE.exe+7E5BF5 - 48 8B D7              - mov rdx,rdi
+			SkyrimSE.exe+7E5BF8 - 48 8B CE              - mov rcx,rsi
+			SkyrimSE.exe+7E5BFB - E8 00010000           - call SkyrimSE.exe+7E5D00 <<<<<<
+			*/
+			//stl::write_thunk_call<ProjectileExplosionHitHook>( REL::ID( 43847 ).address() + 0x18B );
+			addr = util::FindPatternInFunction( 
+				REL::Relocation<uintptr_t>( RELOCATION_AUTO(42675, 43847) ).address(), 
+				"44 0F B6 C8 45 33 C0 48 8B D7 48 8B CE E8" );
+
+			if( !addr )
+				REX::FAIL( "Cannot find target instruction for ProjectileExplosionHitHook" );
+
+			stl::write_thunk_call<ProjectileExplosionHitHook>( addr + 13 );
+			REX::INFO( "ProjectileExplosionHitHook installed" );
 		}
 
 		struct MagicApplyHook // For debug only
 		{
-			static uint32_t thunk( RE::MagicTarget* a_this, RE::MagicTarget::CreationData* a_creationData )
+			static uint32_t thunk( RE::MagicTarget* a_this, RE::MagicTarget::AddTargetData* a_creationData )
 			{
 				REL::Relocation<decltype(thunk)> reloc( REL::ID( 38786 ) );
 				return reloc( a_this, a_creationData );

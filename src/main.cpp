@@ -1,45 +1,21 @@
-﻿#include "NFAC/NFAC.h"
+#include "NFAC/NFAC.h"
 
-extern "C" DLLEXPORT bool SKSEAPI SKSEPlugin_Query(const SKSE::QueryInterface * a_skse, SKSE::PluginInfo * a_info)
+SKSE_PLUGIN_QUERY(const SKSE::QueryInterface* a_skse, SKSE::PluginInfo* a_info)
 {
-#ifndef NDEBUG
-	auto sink = std::make_shared<spdlog::sinks::msvc_sink_mt>();
-#else
-	auto path = logger::log_directory();
-	if (!path) {
-		return false;
-	}
-
-	*path /= "loki_NoFollowerAttackCollision.log"sv;
-	auto sink = std::make_shared<spdlog::sinks::basic_file_sink_mt>(path->string(), true);
-#endif
-
-	auto log = std::make_shared<spdlog::logger>("global log"s, std::move(sink));
-
-#ifndef NDEBUG
-	log->set_level(spdlog::level::trace);
-#else
-	log->set_level(spdlog::level::info);
-	log->flush_on(spdlog::level::info);
-#endif
-
-	spdlog::set_default_logger(std::move(log));
-	spdlog::set_pattern("%g(%#): [%^%l%$] %v"s);
-
-	logger::info("loki_NoFollowerAttackCollision v1.0.0");
+	REX::INFO("NoFollowerAttackCollision v3.0.0");
 
 	a_info->infoVersion = SKSE::PluginInfo::kVersion;
-	a_info->name = "loki_NoFollowerAttackCollision";
+	a_info->name = "loki_NoFollowerAttackCollisionPlus";
 	a_info->version = 1;
 
 	if (a_skse->IsEditor()) {
-		logger::critical("Loaded in editor, marking as incompatible"sv);
+		REX::CRITICAL("Loaded in editor, marking as incompatible"sv);
 		return false;
 	}
 
 	const auto ver = a_skse->RuntimeVersion();
-	if (ver < SKSE::RUNTIME_1_5_39) {
-		logger::critical(FMT_STRING("Unsupported runtime version {}"), ver.string());
+	if (ver < SKSE::RUNTIME_SSE_1_5_39) {
+		REX::CRITICAL(FMT_STRING("Unsupported runtime version {}"), ver.string());
 		return false;
 	}
 
@@ -86,29 +62,48 @@ extern "C" DLLEXPORT constinit auto SKSEPlugin_Version = []()
 	SKSE::PluginVersionData v;
 
 	v.PluginVersion(1);
-	v.PluginName("loki_NoFollowerAttackCollision"sv);
+	v.PluginName("loki_NoFollowerAttackCollisionPlus"sv);
 
-	v.UsesAddressLibrary(true);
-	//v.CompatibleVersions({ SKSE::RUNTIME_LATEST });
+	v.UsesAddressLibrary();
+	v.UsesUpdatedStructs();
+	v.CompatibleVersions({SKSE::RUNTIME_SSE_LATEST});
 
 	return v;
 }();
 #endif
-
-extern "C" DLLEXPORT bool SKSEAPI SKSEPlugin_Load(const SKSE::LoadInterface * a_skse)
+SKSE_PLUGIN_LOAD(const SKSE::LoadInterface* a_skse)
 {
-	logger::info("NoFollowerAttackCollision loaded");
-	SKSE::Init(a_skse);
-	SKSE::AllocTrampoline(64);
+	SKSE::Init(a_skse, { .log = true,
+		.logName = Version::PROJECT.data(),
+		.trampoline = true,
+		.trampolineSize = 450 });
 
-	auto messaging = SKSE::GetMessagingInterface();
-	if (!messaging->RegisterListener("SKSE", SKSEMessageHandler)) { // add callbacks for TrueHUD
-		return false;
+	Runtime::version = a_skse->RuntimeVersion();
+
+	REX::INFO("Game version : {}", Runtime::version);
+
+#ifdef SKYRIM_SUPPORT_AE
+	if constexpr (SKSE::RUNTIME_SSE_LATEST < Runtime::MIN_ADDRESS_LIBRARY_V5) {
+		if (Runtime::version >= Runtime::MIN_ADDRESS_LIBRARY_V5) {
+			REX::FAIL(
+				"You are using a newer version of Skyrim than this version of {0} supports.\n"
+				"Install the correct version of {0} for your game version.\n"
+				"Runtime: {1}\n"
+				"Supported: 1.6.1170 (Steam) / 1.6.1179 (GOG)",
+				Version::PROJECT, Runtime::version);
+		}
 	}
+#endif
+
+	if( !SKSE::GetMessagingInterface()->RegisterListener( SKSEMessageHandler ) )
+		return false;
+
+#ifdef _DEBUG
+	while( !IsDebuggerPresent() ) Sleep(100);
+#endif
 
 	return true;
 }
-
 
 // 0x627930 + 0x2DD     37650	627930
 // 0x627930 + 0x374     37650	627930

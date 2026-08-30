@@ -4,74 +4,84 @@ static inline bool toggle = true;
 uintptr_t funcCheckValidTargetOriginal = 0;
 uintptr_t funcPCCheckValidTargetOriginal = 0;
 
-#ifdef SKYRIM_SUPPORT_AE
 void Loki::NoFollowerAttackCollision::InstallMeleeHook() {
-	REL::Relocation<std::uintptr_t> MeleeHook{ REL::ID(38603) }; //+45A
-	// SkyrimSE.exe+64E54A - E8 B10F0000           - call SkyrimSE.exe+64F500
+	//REL::Relocation<std::uintptr_t> MeleeHook{ REL::ID(38603) }; //+45A
+	/*
+	SkyrimSE.exe+6CC32D - 45 0FB6 CD            - movzx r9d,r13b
+	SkyrimSE.exe+6CC331 - 45 33 C0              - xor r8d,r8d
+	SkyrimSE.exe+6CC334 - 48 8B D6              - mov rdx,rsi
+	SkyrimSE.exe+6CC337 - 48 8B CF              - mov rcx,rdi
+	SkyrimSE.exe+6CC33A - E8 B10F0000           - call SkyrimSE.exe+6CD2F0
+	*/
+	auto addr = util::FindPatternInFunction( 
+		REL::Relocation<uintptr_t>( RELOCATION_AUTO(37650, 38603) ).address(), 
+		"45 0F B6 ?? 45 33 C0 48 8B D6 48 8B CF E8" );
 
-	auto& trmp = SKSE::GetTrampoline();
-	_MeleeFunction = trmp.write_call<5>(MeleeHook.address() + 0x45A, MeleeFunction);
+	if( !addr )
+		REX::FAIL( "Cannot find target instruction for InstallMeleeHook" );
 
-	logger::info("Unk Hook injected");
+	auto& trmp = REL::GetTrampoline();
+	_MeleeFunction = trmp.write_call<5>(addr + 13, MeleeFunction);
+
+	REX::INFO("Unk Hook injected");
 }
 
 void Loki::NoFollowerAttackCollision::InstallSweepHook() {
-	REL::Relocation<std::uintptr_t> SweepHook{ REL::ID(38603) }; //+40A
-	// SkyrimSE.exe+64E4FA - E8 01100000           - call SkyrimSE.exe+64F500
+	//REL::Relocation<std::uintptr_t> SweepHook{ REL::ID(38603) }; //+40A
+	/*
+	SkyrimSE.exe+6CC2DE - 45 33 C9              - xor r9d,r9d
+	SkyrimSE.exe+6CC2E1 - 45 33 C0              - xor r8d,r8d
+	SkyrimSE.exe+6CC2E4 - 48 8B D3              - mov rdx,rbx
+	SkyrimSE.exe+6CC2E7 - 48 8B CF              - mov rcx,rdi
+	SkyrimSE.exe+6CC2EA - E8 01100000           - call SkyrimSE.exe+6CD2F0
+	*/
+	auto addr = util::FindPatternInFunction( 
+		REL::Relocation<uintptr_t>( RELOCATION_AUTO(37689, 38603) ).address(), 
+		"45 33 C9 45 33 C0 48 8B D3 48 8B ?? E8" );
 
-	auto& trmp = SKSE::GetTrampoline();
-	_SweepFunction = trmp.write_call<5>(SweepHook.address() + 0x40A, SweepFunction);
+	if( !addr )
+		REX::FAIL( "Cannot find target instruction for InstallSweepHook" );
 
-	logger::info("Unk Hook 2 injected");
+	auto& trmp = REL::GetTrampoline();
+	_SweepFunction = trmp.write_call<5>(addr + 12, SweepFunction);
+
+	REX::INFO("Unk Hook 2 injected");
 }
 
 void Loki::NoFollowerAttackCollision::InstallArrowHook() {
-	REL::Relocation<std::uintptr_t> arrowHook{ REL::ID(44218) }; //+90
-	// SkyrimSE.exe+782E60 - E8 9BC6ECFF           - call SkyrimSE.exe+64F500
+	//REL::Relocation<std::uintptr_t> arrowHook{ REL::ID(44218) }; //+90
+	/*
+	SkyrimSE.exe+802FC4 - 45 33 C9              - xor r9d,r9d
+	SkyrimSE.exe+802FC7 - 4C 8B C6              - mov r8,rsi
+	SkyrimSE.exe+802FCA - 48 8B D5              - mov rdx,rbp
+	SkyrimSE.exe+802FCD - 48 8B CF              - mov rcx,rdi
+	SkyrimSE.exe+802FD0 - E8 1BA3ECFF           - call SkyrimSE.exe+6CD2F0
+	*/
+	auto addr = util::FindPatternInFunction( 
+		REL::Relocation<uintptr_t>( RELOCATION_AUTO(43027, 44218) ).address(), 
+		"45 33 C9 4C 8B C6 48 8B D5 48 8B CF E8" );
 
-	auto& trmp = SKSE::GetTrampoline();
-	_ArrowFunction = trmp.write_call<5>(arrowHook.address() + 0x90, ArrowFunction);
+	if( !addr )
+		REX::FAIL( "Cannot find target instruction for InstallArrowHook" );
 
-	logger::info("Arrow hook injected");
+	auto& trmp = REL::GetTrampoline();
+	_ArrowFunction = trmp.write_call<5>(addr + 12, ArrowFunction);
+
+	REX::INFO("Arrow hook injected");
 }
-
-#else
-void Loki::NoFollowerAttackCollision::InstallMeleeHook() {
-	REL::Relocation<std::uintptr_t> MeleeHook{ REL::ID(37650) }; //+38B
-
-	auto& trmp = SKSE::GetTrampoline();
-	_MeleeFunction = trmp.write_call<5>(MeleeHook.address() + 0x38B, MeleeFunction);
-
-	logger::info("Unk Hook injected");
-}
-
-void Loki::NoFollowerAttackCollision::InstallSweepHook() {
-	REL::Relocation<std::uintptr_t> SweepHook{ REL::ID(37689) }; //+DD
-
-	auto& trmp = SKSE::GetTrampoline();
-	_SweepFunction = trmp.write_call<5>(SweepHook.address() + 0xDD, SweepFunction);
-
-	logger::info("Unk Hook 2 injected");
-}
-
-void Loki::NoFollowerAttackCollision::InstallArrowHook() {
-	REL::Relocation<std::uintptr_t> arrowHook{ REL::ID(43027) }; //+90
-
-	auto& trmp = SKSE::GetTrampoline();
-	_ArrowFunction = trmp.write_call<5>(arrowHook.address() + 0x90, ArrowFunction);
-
-	logger::info("Arrow hook injected");
-}
-#endif
 
 // This hook is used as a fallback if the magic hook somehow failed.
 // It prevents hostile effects from applying but not the pain so the target might retaliate despite taking no harm.
 void Loki::NoFollowerAttackCollision::InstallVaildTargetHook()
 {
-	REL::Relocation<uintptr_t> vtbl{ REL::ID( RE::VTABLE_Character[0] ) };
+	// REL::ID(261397) SE
+	// REL::ID(207886) AE
+	REL::Relocation<uintptr_t> vtbl{ RELOCATION_AUTO(261397, 207886) };
 	funcCheckValidTargetOriginal = vtbl.write_vfunc( 0xD6, &Loki::NoFollowerAttackCollision::IsTargetVaild );
 
-	REL::Relocation<uintptr_t> vtblPC{ REL::ID( RE::VTABLE_PlayerCharacter[0] ) };
+	// REL::ID(261916) SE
+	// REL::ID(208040) AE
+	REL::Relocation<uintptr_t> vtblPC{ RELOCATION_AUTO(261916, 208040) };
 	funcPCCheckValidTargetOriginal = vtblPC.write_vfunc( 0xD6, &Loki::NoFollowerAttackCollision::IsTargetVaild );
 }
 
@@ -222,10 +232,10 @@ RE::BSEventNotifyControl Loki::OnInput::ProcessEvent(RE::InputEvent* const* a_ev
 			if (key == NoFollowerAttackCollision::toggleKey) {
 				if (!toggle) {
 					toggle = true;
-					RE::DebugNotification("NFAC: On");
+					RE::SendHUDMessage::ShowHUDMessage("NFAC: On");
 				} else {
 					toggle = false;
-					RE::DebugNotification("NFAC: Off");
+					RE::SendHUDMessage::ShowHUDMessage("NFAC: Off");
 				}
 			}
 		}

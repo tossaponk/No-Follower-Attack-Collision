@@ -1,15 +1,18 @@
 {
-  "name": "exampleproject",
-  "version-string": "1.0.0",
-  "description": "An example project built using CommonLibSSE",
-  "homepage": "https://github.com/Ryan-rsm-McKenzie/ExamplePlugin-CommonLibSSE",
-  "license": "MIT",
+  "name": "nofollowerattackcollision",
+  "version-string": "3.0",
+  "description": "Disable friendly-fire on follower",
+  "license": "GPL-3.0-or-later",
   "dependencies": [
-    "boost-stl-interfaces",
-    "span-lite",
+    "boost-unordered",
+    {
+      "name": "commonlib-shared",
+      "features": [
+        "xbyak",
+        "ini"
+      ]
+    },
     "spdlog",
-    "xbyak",
-	"rsm-binary-io",
-	"simpleini"
+    "xbyak"
   ]
 }

@@ -1,4 +1,3 @@
-[submodule "extern/CommonLibSSE"]
-	path = extern/CommonLibSSE
-	url = https://github.com/powerof3/CommonLibSSE.git
-	branch = dev
+[submodule "external/CommonLibSSE"]
+	path = external/CommonLibSSE
+	url = https://github.com/tossaponk/CommonLibSSE
