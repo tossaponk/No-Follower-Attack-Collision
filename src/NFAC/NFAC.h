@@ -105,6 +105,7 @@ namespace Loki {
 			toggleKey = ini.GetLongValue("SETTINGS", "key", -1);
 			protectNeutralActor = ini.GetBoolValue("SETTINGS", "bProtectNeutralActor", false);
 			disableOutsideCombat = ini.GetBoolValue("SETTINGS", "bDisableOutsideCombat", false);
+			aggressiveDamageHook = ini.GetBoolValue("SETTINGS", "bAggressiveDamageHook", false);
 		}
 		~NoFollowerAttackCollision() {
 
@@ -114,10 +115,25 @@ namespace Loki {
 			return singleton;
 		}
 
+		static void InstallDealDamageHook();
 		static void InstallMeleeHook();
 		static void InstallSweepHook();
 		static void InstallArrowHook();
 		static void InstallVaildTargetHook();
+
+		// Final fallback hook if the hit goes through other checks
+		struct DealDamageHook
+		{
+			static void* thunk(RE::Actor* a_this, RE::Actor* a_target, RE::Projectile* a_sourceProjectile, bool a_bLeftHand)
+			{
+				if( a_this && a_target &&
+					!IsTargetVaild( a_this, *a_target ) )
+					return nullptr;
+
+				return func( a_this, a_target, a_sourceProjectile, a_bLeftHand );
+			}
+			static inline REL::Relocation<decltype(thunk)> func;
+		};
 
 		// This hook includes magic projectile from spells and enchanted arrows
 		struct MagicProjectileHitHook
@@ -415,6 +431,7 @@ namespace Loki {
 		static inline std::uint32_t toggleKey;
 		static inline bool protectNeutralActor;
 		static inline bool disableOutsideCombat;
+		static inline bool aggressiveDamageHook;
 
 	private:
 		// RCX = Aggressor, RDX = Victim, R8 = ???, R9 = ???, XMM0 = ???

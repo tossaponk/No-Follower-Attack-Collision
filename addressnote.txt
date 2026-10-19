@@ -103,15 +103,11 @@ SkyrimSE.exe+5BCD02 - 75 09                 - jne SkyrimSE.exe+5BCD0D
 SkyrimSE.exe+5BCD04 - 48 83 C3 08           - add rbx,08
 SkyrimSE.exe+5BCD08 - 48 3B DE              - cmp rbx,rsi
 1.7.104
-SkyrimSE.exe+5CB83B - 74 27                 - je SkyrimSE.exe+5CB864
-SkyrimSE.exe+5CB83D - 0F1F 00               - nop dword ptr [rax]
 SkyrimSE.exe+5CB840 - 48 8B 13              - mov rdx,[rbx]
-SkyrimSE.exe+5CB843 - 48 8D 8D 90010000     - lea rcx,[rbp+po3_Tweaks.dtor_list_head+30]
-SkyrimSE.exe+5CB84A - E8 01410000           - call SkyrimSE.exe+5CF950 <<<<<<
+SkyrimSE.exe+5CB843 - 48 8D 8D 90010000     - lea rcx,[rbp+00000190]
+SkyrimSE.exe+5CB84A - E8 01410000           - call SkyrimSE.exe+5CF950
 SkyrimSE.exe+5CB84F - 83 F8 01              - cmp eax,01
 SkyrimSE.exe+5CB852 - 75 09                 - jne SkyrimSE.exe+5CB85D
-SkyrimSE.exe+5CB854 - 48 83 C3 08           - add rbx,08
-SkyrimSE.exe+5CB858 - 48 3B DE              - cmp rbx,rsi
 
 
 stl::write_thunk_call<ProjectileExplosionHitHook>( REL::ID( 43847 ).address() + 0x18B );

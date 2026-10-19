@@ -4,6 +4,20 @@ static inline bool toggle = true;
 uintptr_t funcCheckValidTargetOriginal = 0;
 uintptr_t funcPCCheckValidTargetOriginal = 0;
 
+void Loki::NoFollowerAttackCollision::InstallDealDamageHook() {
+	if( aggressiveDamageHook )
+	{
+		void* target = (void*)REL::ID( RELOCATION_AUTO(37673, 38627) ).address();
+		MH_CreateHook(
+			target,
+			DealDamageHook::thunk,
+			(void**)&DealDamageHook::func
+		);
+
+		MH_EnableHook( target );
+	}
+}
+
 void Loki::NoFollowerAttackCollision::InstallMeleeHook() {
 	//REL::Relocation<std::uintptr_t> MeleeHook{ REL::ID(38603) }; //+45A
 	/*

@@ -154,6 +154,7 @@ else()
 endif()
 
 find_package(boost_unordered CONFIG REQUIRED)
+find_package(minhook CONFIG REQUIRED)
 
 # ---- Add source files ----
 include(cmake/headerlist.cmake)
@@ -210,6 +211,7 @@ target_link_libraries(
 	PRIVATE
 	${CommonLibName}::${CommonLibName}
 	Boost::unordered
+	minhook::minhook
 )
 
 target_precompile_headers(

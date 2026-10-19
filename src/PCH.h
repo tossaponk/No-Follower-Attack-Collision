@@ -15,6 +15,7 @@
 
 #include <xbyak\xbyak.h>
 #include <SimpleIni.h>
+#include <MinHook.h>
 
 namespace stl
 {
