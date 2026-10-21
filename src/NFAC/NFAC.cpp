@@ -134,6 +134,52 @@ void Loki::NoFollowerAttackCollision::ArrowFunction(RE::Character* a_aggressor, 
 
 }
 
+RE::Actor* GetRootController( RE::Actor* a_actor )
+{
+	size_t maxControllerDepth = 16;
+	for( size_t depth = 0; depth < maxControllerDepth; depth++ )
+	{
+		RE::ActorPtr followTarget{nullptr};
+		if( a_actor->currentProcess && a_actor->currentProcess->followTarget )
+			RE::LookupReferenceByHandle( a_actor->currentProcess->followTarget, followTarget );
+
+		auto commander = a_actor->GetCommandingActor();
+		auto controller = commander ? commander.get() : (followTarget ? followTarget.get() : nullptr);
+
+		if( !controller || controller == a_actor )
+			break;
+
+		a_actor = controller;
+	}
+
+	return a_actor;
+}
+
+bool IsControllerHostileToActor( RE::Actor* a_this, RE::Actor* a_actor )
+{
+	bool isHostile = a_actor->IsHostileToActor( a_this );
+	size_t maxControllerDepth = 16;
+	for( size_t depth = 0; depth < maxControllerDepth; depth++ )
+	{
+		if( isHostile || a_actor == nullptr )
+			break;
+
+		RE::ActorPtr followTarget{nullptr};
+		if( a_actor->currentProcess && a_actor->currentProcess->followTarget )
+			RE::LookupReferenceByHandle( a_actor->currentProcess->followTarget, followTarget );
+
+		auto commander = a_actor->GetCommandingActor();
+		auto controller = commander ? commander.get() : (followTarget ? followTarget.get() : nullptr);
+
+		a_actor = controller;
+
+		if( controller )
+			isHostile = controller->IsHostileToActor( a_this );
+	}
+
+	return isHostile;
+}
+
 bool Loki::NoFollowerAttackCollision::IsTargetVaild( RE::Actor* a_this, RE::TESObjectREFR& a_target )
 {
 	bool isValid = true;
@@ -142,42 +188,30 @@ bool Loki::NoFollowerAttackCollision::IsTargetVaild( RE::Actor* a_this, RE::TESO
 		auto target = static_cast<RE::Actor*>( &a_target );
 		if( !target->IsDead() && !target->IsHostileToActor( a_this ) )
 		{
-			auto targetOwnerHandle		= target->GetCommandingActor();
-			auto thisOwnerHandle		= a_this->GetCommandingActor();
-			auto targetOwner			= targetOwnerHandle ? targetOwnerHandle.get() : nullptr;
-			auto thisOwner				= thisOwnerHandle ? thisOwnerHandle.get() : nullptr;
+			auto targetController		= GetRootController( target );
+			auto thisController			= GetRootController( a_this );
 
 			bool isThisPlayer			= a_this->IsPlayerRef();
 			bool isThisTeammate			= a_this->IsPlayerTeammate();
-			bool isThisSummonedByPC		= a_this->IsSummoned() && thisOwner && thisOwner->IsPlayerRef();
+			bool isThisControlledByPC	= thisController->IsPlayerRef();
 			bool isTargetPlayer			= target->IsPlayerRef();
 			bool isTargetTeammate		= target->IsPlayerTeammate();
-			bool isTargetSummonedByPC	= target->IsSummoned() && targetOwner && targetOwner->IsPlayerRef();
+			bool isTargetControlledByPC	= targetController->IsPlayerRef();
 			bool isTargetAGuard			= target->IsGuard();
 			bool isTargetAMount			= target->IsAMount();
 
 			// Prevent player's team from hitting each other, a guard or a mount.
-			if( (isThisPlayer || isThisTeammate || isThisSummonedByPC) &&
-				(isTargetPlayer || isTargetTeammate || isTargetSummonedByPC || isTargetAGuard || isTargetAMount) )
+			if( (isThisPlayer || isThisTeammate || isThisControlledByPC) &&
+				(isTargetPlayer || isTargetTeammate || isTargetControlledByPC || isTargetAGuard || isTargetAMount) )
 				isValid = false;
 
 			// Protect neutral actor if desired
 			if( protectNeutralActor )
 			{
-				// If the target is commanded by the hostile actor, do not protect it
-				auto targetCommanderHandle = target->GetCommandingActor();
-				if( targetCommanderHandle )
-				{
-					auto targetCommander = targetCommanderHandle.get();
-					if( targetCommander->IsHostileToActor( a_this ) )
-						isValid = true;
-					else
-						isValid = false;
-				}
-				else
-					isValid = false;
+				// If a neutral is controlled by any hostile in the chain of command, do not protect it.
+				// This allow a summoned creature owned by hostile actor to be attacked.
+				isValid = IsControllerHostileToActor( a_this, target );
 			}
-				
 
 			// Override valid status if set to disable outside combat
 			if( !isValid && disableOutsideCombat && !a_this->IsInCombat() )
