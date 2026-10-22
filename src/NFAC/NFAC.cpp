@@ -149,6 +149,9 @@ RE::Actor* GetRootController( RE::Actor* a_actor )
 		if( !controller || controller == a_actor )
 			break;
 
+		if( controller->IsPlayerTeammate() )
+			return RE::PlayerCharacter::GetSingleton();
+
 		a_actor = controller;
 	}
 
@@ -180,6 +183,14 @@ bool IsControllerHostileToActor( RE::Actor* a_this, RE::Actor* a_actor )
 	return isHostile;
 }
 
+bool IsInsidePlayerCombatGroup( RE::Actor* a_actor )
+{
+	auto player = RE::PlayerCharacter::GetSingleton();
+	auto combatGroup = a_actor->GetCombatGroup();
+
+	return combatGroup && combatGroup == player->GetCombatGroup();
+}
+
 bool Loki::NoFollowerAttackCollision::IsTargetVaild( RE::Actor* a_this, RE::TESObjectREFR& a_target )
 {
 	bool isValid = true;
@@ -194,15 +205,17 @@ bool Loki::NoFollowerAttackCollision::IsTargetVaild( RE::Actor* a_this, RE::TESO
 			bool isThisPlayer			= a_this->IsPlayerRef();
 			bool isThisTeammate			= a_this->IsPlayerTeammate();
 			bool isThisControlledByPC	= thisController->IsPlayerRef();
+			bool isThisInPlayerGroup	= IsInsidePlayerCombatGroup( a_this );
 			bool isTargetPlayer			= target->IsPlayerRef();
 			bool isTargetTeammate		= target->IsPlayerTeammate();
 			bool isTargetControlledByPC	= targetController->IsPlayerRef();
+			bool isTargetInPlayerGroup	= IsInsidePlayerCombatGroup( target );
 			bool isTargetAGuard			= target->IsGuard();
 			bool isTargetAMount			= target->IsAMount();
 
 			// Prevent player's team from hitting each other, a guard or a mount.
-			if( (isThisPlayer || isThisTeammate || isThisControlledByPC) &&
-				(isTargetPlayer || isTargetTeammate || isTargetControlledByPC || isTargetAGuard || isTargetAMount) )
+			if( (isThisPlayer || isThisTeammate || isThisControlledByPC || isThisInPlayerGroup) &&
+				(isTargetPlayer || isTargetTeammate || isTargetControlledByPC || isTargetInPlayerGroup || isTargetAGuard || isTargetAMount) )
 				isValid = false;
 
 			// Protect neutral actor if desired

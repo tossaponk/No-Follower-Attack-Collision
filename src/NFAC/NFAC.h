@@ -410,6 +410,35 @@ namespace Loki {
 			stl::write_vfunc<RE::PlayerCharacter, 4, MagicApplyHook>();
 		}
 
+		struct HitDataEvaluateOutcomeHook
+		{
+			static void thunk( RE::HitData* a_this )
+			{
+				func( a_this );
+
+				if( a_this->aggressor && a_this->target )
+				{
+					if( a_this->VATSCommand && a_this->flags.any(RE::HitData::Flag::kPredictDamage) )
+					{
+						auto aggressor	= a_this->aggressor.get();
+						auto target		= a_this->target.get();
+
+						// Spoof the VATS damage when this is a simulated friendly hit to cancel it
+						if( !IsTargetVaild( aggressor.get(), *target.get() ) )
+							a_this->totalDamage = 0;
+					}
+				}
+			}
+			static inline REL::Relocation<decltype(thunk)> func;
+
+			static void Install()
+			{
+				auto addr = (void*)REL::Relocation<uintptr_t>( RELOCATION_ID(42845,44017) ).address();
+				MH_CreateHook( addr, thunk,	(void**)&func );
+				MH_EnableHook( addr );
+			}
+		};
+
 		// For debugging only
 		struct OnHitEventSink : public RE::BSTEventSink<RE::TESHitEvent>
 		{

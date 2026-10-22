@@ -49,6 +49,7 @@ static void SKSEMessageHandler(SKSE::MessagingInterface::Message* message) {
 			break;
 		}
 		case SKSE::MessagingInterface::kPostPostLoad: {
+			Loki::NoFollowerAttackCollision::HitDataEvaluateOutcomeHook::Install();
 			break;
 		}
 		default:
