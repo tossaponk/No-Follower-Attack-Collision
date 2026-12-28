@@ -2,7 +2,7 @@
 
 SKSE_PLUGIN_QUERY(const SKSE::QueryInterface* a_skse, SKSE::PluginInfo* a_info)
 {
-	REX::INFO("NoFollowerAttackCollision v3.0.0");
+	REX::INFO("NoFollowerAttackCollision v3.4.0");
 
 	a_info->infoVersion = SKSE::PluginInfo::kVersion;
 	a_info->name = "loki_NoFollowerAttackCollisionPlus";

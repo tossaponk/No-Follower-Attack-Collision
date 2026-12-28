@@ -146,6 +146,7 @@ namespace Loki {
 			protectNeutralActor = ini.GetBoolValue("SETTINGS", "bProtectNeutralActor", false);
 			disableOutsideCombat = ini.GetBoolValue("SETTINGS", "bDisableOutsideCombat", false);
 			aggressiveDamageHook = ini.GetBoolValue("SETTINGS", "bAggressiveDamageHook", false);
+			projectilePassthrough = ini.GetBoolValue("SETTINGS", "bProjectilePassthrough", true);
 		}
 		~NoFollowerAttackCollision() {
 
@@ -486,32 +487,35 @@ namespace Loki {
 			// This drops the havok hits when the target is friendly. Allowing the projectile to pass through allies.
 			static bool thunk( T* a_this, RE::hkpAllCdPointCollector* a_collector )
 			{
-				auto& hits = a_collector->hits;
-				int32_t writeIdx = 0;
-				for( auto i = 0; i < hits.size(); i++ )
+				if( projectilePassthrough )
 				{
-					auto& point			= hits[ i ];
-					auto hitRef			= point.rootCollidableB ? RE::TESHavokUtilities::FindCollidableRef( *point.rootCollidableB ) : nullptr;
-					auto shooterPtr		= a_this->shooter ? a_this->shooter.get() : nullptr;
-					auto shooterActor	= shooterPtr ? shooterPtr->As<RE::Actor>() : nullptr;
-					if( shooterActor && hitRef )
+					auto& hits = a_collector->hits;
+					int32_t writeIdx = 0;
+					for( auto i = 0; i < hits.size(); i++ )
 					{
-						// Check if this is a friendly hit
-						if( a_this->shooter && !IsTargetVaild( shooterActor, *hitRef, a_this->spell ) )
-							continue; // Drop contact point 
+						auto& point			= hits[ i ];
+						auto hitRef			= point.rootCollidableB ? RE::TESHavokUtilities::FindCollidableRef( *point.rootCollidableB ) : nullptr;
+						auto shooterPtr		= a_this->shooter ? a_this->shooter.get() : nullptr;
+						auto shooterActor	= shooterPtr ? shooterPtr->As<RE::Actor>() : nullptr;
+						if( shooterActor && hitRef )
+						{
+							// Check if this is a friendly hit
+							if( a_this->shooter && !IsTargetVaild( shooterActor, *hitRef, a_this->spell ) )
+								continue; // Drop contact point 
+						}
+
+						// Copy the current point to last written index if contact points are deleted
+						if( writeIdx != i )
+						{
+							hits[ writeIdx ] = point;
+						}
+
+						writeIdx++;
 					}
 
-					// Copy the current point to last written index if contact points are deleted
-					if( writeIdx != i )
-					{
-						hits[ writeIdx ] = point;
-					}
-
-					writeIdx++;
+					// Resize the array to the number of remaining elements
+					a_collector->hits._size = writeIdx;
 				}
-
-				// Resize the array to the number of remaining elements
-				a_collector->hits._size = writeIdx;
 
 				auto result = func( a_this, a_collector );
 
@@ -560,7 +564,7 @@ namespace Loki {
 			// This drops the havok hits when the target is friendly. Allowing the projectile to pass through allies.
 			static void thunk( RE::hkpAllRayHitTempCollector* a_this, const RE::hkpCdBody& a_body, const RE::hkpShapeRayCastCollectorOutput& a_hitInfo )
 			{
-				if( rayProjectile )
+				if( projectilePassthrough && rayProjectile )
 				{
 					auto shooterPtr		= rayProjectile->shooter ? rayProjectile->shooter.get() : nullptr;
 					auto shooterActor	= shooterPtr ? shooterPtr->As<RE::Actor>() : nullptr;
@@ -606,7 +610,7 @@ namespace Loki {
 			static void Install()
 			{
 				//auto addr = REL::Relocation<uintptr_t>( RELOCATION_ID(42436,42436), 0x109 ).address(); //0x79B7DF
-				auto addr = util::GetInjectionAddress( RELOCATION_ID(42436,42436), 
+				auto addr = util::GetInjectionAddress( RELOCATION_ID( 41362, 42436 ), 
 					"45 33 ?? 45 33 ?? 88 ?? 24 20 E8", 0xA, "E8" );
 
 				if( !addr )
@@ -616,7 +620,6 @@ namespace Loki {
 			}
 		};
 
-		// TODO: SE Support
 		struct VATSAddCommandHook
 		{
 			static inline thread_local bool shouldCancelVATS = false;
@@ -643,7 +646,7 @@ namespace Loki {
 			static inline REL::Relocation<decltype(thunk)> func;
 			static void Install()
 			{
-				auto addr = (void*)REL::Relocation<uintptr_t>( RELOCATION_ID(44286,44286) ).address(); //0x7F1B70
+				auto addr = (void*)REL::Relocation<uintptr_t>( RELOCATION_ID( 43091, 44286 ) ).address(); //0x7F1B70
 
 				MH_CreateHook(
 					addr,
@@ -677,6 +680,7 @@ namespace Loki {
 		static inline bool protectNeutralActor;
 		static inline bool disableOutsideCombat;
 		static inline bool aggressiveDamageHook;
+		static inline bool projectilePassthrough;
 
 	private:
 		// RCX = Aggressor, RDX = Victim, R8 = ???, R9 = ???, XMM0 = ???
