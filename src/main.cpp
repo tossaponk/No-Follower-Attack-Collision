@@ -46,10 +46,26 @@ static void SKSEMessageHandler(SKSE::MessagingInterface::Message* message) {
 			ptr->InstallMagicHitHook();
 			//ptr->InstallMagicApplyHook();
 			//ptr->InstallOnHitEventSink();
+
+			Loki::NoFollowerAttackCollision::VATSAddCommandHook::Install();
+			Loki::NoFollowerAttackCollision::VATSMagicEvaluationHook::Install();
+			Loki::NoFollowerAttackCollision::RayHitCollectorAddRayHook::Install();
 			break;
 		}
 		case SKSE::MessagingInterface::kPostPostLoad: {
 			Loki::NoFollowerAttackCollision::HitDataEvaluateOutcomeHook::Install();
+
+			// Taken from ALD hook
+			Loki::NoFollowerAttackCollision::ProjectileHandleHitHook<RE::ArrowProjectile>::Install( RE::ArrowProjectile::VTABLE[0] );
+			//Loki::NoFollowerAttackCollision::ProjectileHandleHitHook<RE::BarrierProjectile>::Install( RE::BarrierProjectile::VTABLE[0] );
+			Loki::NoFollowerAttackCollision::ProjectileHandleHitHook<RE::BeamProjectile>::Install( RE::BeamProjectile::VTABLE[0] );
+			Loki::NoFollowerAttackCollision::ProjectileHandleHitHook<RE::ConeProjectile>::Install( RE::ConeProjectile::VTABLE[0] );
+			Loki::NoFollowerAttackCollision::ProjectileHandleHitHook<RE::FlameProjectile>::Install( RE::FlameProjectile::VTABLE[0] );
+			//Loki::NoFollowerAttackCollision::ProjectileHandleHitHook<RE::GrenadeProjectile>::Install( RE::GrenadeProjectile::VTABLE[0] );
+			Loki::NoFollowerAttackCollision::ProjectileHandleHitHook<RE::MissileProjectile>::Install( RE::MissileProjectile::VTABLE[0] );
+
+			Loki::NoFollowerAttackCollision::ProjectileRunTargetPickHook<RE::BeamProjectile>::Install( RE::BeamProjectile::VTABLE[0] );
+			Loki::NoFollowerAttackCollision::ProjectileRunTargetPickHook<RE::FlameProjectile>::Install( RE::FlameProjectile::VTABLE[0] );
 			break;
 		}
 		default:

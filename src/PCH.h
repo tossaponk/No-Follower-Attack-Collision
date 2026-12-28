@@ -158,7 +158,7 @@ namespace util
 		return result;
 	}
 
-	inline uintptr_t FindPatternInFunction( uintptr_t a_function, std::string_view a_pattern, size_t a_maxScan = 0x4000 )
+	inline uintptr_t FindPatternInFunction( uintptr_t a_function, std::string_view a_pattern, size_t a_maxScan = 0x4000, bool a_stopAtPadding = true )
 	{
 		auto pattern = ParsePattern( a_pattern );
 
@@ -171,7 +171,7 @@ namespace util
 
 		while( (uintptr_t)ptr < a_function + a_maxScan )
 		{
-			if( *(uint32_t*)ptr == 0xCCCCCCC3 )
+			if( a_stopAtPadding && *(uint32_t*)ptr == 0xCCCCCCC3 )
 			{
 				return 0;
 			}
@@ -204,7 +204,46 @@ namespace util
 
 		return a_call + 5 + offset;
 	}
+
+	static uintptr_t GetInjectionAddress( uint64_t a_relocID, const char* a_pattern, uint64_t a_offset = 0, const char* a_targetInstruction = NULL )
+	{
+		auto addr = FindPatternInFunction( REL::Relocation<uintptr_t>( REL::ID(a_relocID) ).address(), a_pattern );
+		if( addr )
+		{
+			addr += a_offset;
+			if( a_targetInstruction )
+			{
+				auto targetCheck = FindPatternInFunction( addr, a_targetInstruction, 6 );
+				if( targetCheck != addr )
+					return NULL;
+			}
+
+			return addr;
+		}
+
+		return NULL;
+	}
+
+	static uintptr_t GetInjectionAddress( REL::ID a_relocation, const char* a_pattern, uint64_t a_offset = 0, const char* a_targetInstruction = NULL )
+	{
+		auto addr = FindPatternInFunction( a_relocation.address(), a_pattern );
+		if( addr )
+		{
+			addr += a_offset;
+			if( a_targetInstruction )
+			{
+				auto targetCheck = FindPatternInFunction( addr, a_targetInstruction, 6 );
+				if( targetCheck != addr )
+					return NULL;
+			}
+
+			return addr;
+		}
+
+		return NULL;
+	}
 }
+
 
 #define DLLEXPORT __declspec(dllexport)
 

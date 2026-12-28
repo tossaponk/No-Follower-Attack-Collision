@@ -1,6 +1,46 @@
 #pragma once
 #include <SimpleIni.h>
 
+namespace
+{
+	thread_local RE::MagicItem* projectileSpell = nullptr;
+	thread_local RE::Projectile* rayProjectile = nullptr;
+
+	class MagicHitScope
+	{
+	public:
+		MagicHitScope( RE::MagicItem* a_spell )
+		{
+			projectileSpell = a_spell;
+		}
+
+		~MagicHitScope()
+		{
+			projectileSpell = nullptr;
+		}
+
+		MagicHitScope( const MagicHitScope& ) = delete;
+		MagicHitScope& operator=( const MagicHitScope& ) = delete;
+	};
+
+	class RayHitScope
+	{
+	public:
+		RayHitScope( RE::Projectile* a_projectile )
+		{
+			rayProjectile = a_projectile;
+		}
+
+		~RayHitScope()
+		{
+			rayProjectile = nullptr;
+		}
+
+		RayHitScope( const RayHitScope& ) = delete;
+		RayHitScope& operator=( const RayHitScope& ) = delete;
+	};
+}
+
 namespace Loki {
 
 	class OnInput :
@@ -127,7 +167,7 @@ namespace Loki {
 			static void* thunk(RE::Actor* a_this, RE::Actor* a_target, RE::Projectile* a_sourceProjectile, bool a_bLeftHand)
 			{
 				if( a_this && a_target &&
-					!IsTargetVaild( a_this, *a_target ) )
+					!IsTargetVaild( a_this, *a_target, nullptr ) )
 					return nullptr;
 
 				return func( a_this, a_target, a_sourceProjectile, a_bLeftHand );
@@ -146,7 +186,7 @@ namespace Loki {
 				if( attacker && a_target &&
 					attacker->Is( RE::FormType::ActorCharacter ) &&
 					a_target->Is( RE::FormType::ActorCharacter ) &&
-					!IsTargetVaild( attacker, *a_target ) )
+					!IsTargetVaild( attacker, *a_target, a_projectile ? a_projectile->spell : nullptr ) )
 					return;
 				
 				func( a_magicCaster, a_unk1, a_projectile, a_target, a_unk2, a_unk3 );
@@ -166,7 +206,7 @@ namespace Loki {
 					if( attacker && a_target &&
 						attacker->Is( RE::FormType::ActorCharacter ) &&
 						a_target->Is( RE::FormType::ActorCharacter ) &&
-						!IsTargetVaild( attacker.get(), *a_target ) )
+						!IsTargetVaild( attacker.get(), *a_target, a_projectile ? a_projectile->spell : nullptr ) )
 						return;
 				}
 
@@ -255,7 +295,7 @@ namespace Loki {
 					if( attacker && a_target &&
 						attacker->Is( RE::FormType::ActorCharacter ) &&
 						a_target->Is( RE::FormType::ActorCharacter ) &&
-						!IsTargetVaild( attacker, *a_target ) )
+						!IsTargetVaild( attacker, *a_target, a_hitData->spell ) )
 						return 1;
 				}
 
@@ -271,7 +311,7 @@ namespace Loki {
 					if( attacker && a_target &&
 						attacker->Is( RE::FormType::ActorCharacter ) &&
 						a_target->Is( RE::FormType::ActorCharacter ) &&
-						!IsTargetVaild( attacker, *a_target ) )
+						!IsTargetVaild( attacker, *a_target, a_hitData->spell ) )
 						return false;
 				}
 
@@ -290,10 +330,11 @@ namespace Loki {
 				if( actorCause && actorCause->actor )
 				{
 					auto attacker = actorCause->actor.get();
+					auto spell = ( a_explosion && a_explosion->magicCaster ) ? a_explosion->magicCaster->currentSpell : nullptr;
 					if( attacker && a_target &&
 						attacker->Is( RE::FormType::ActorCharacter ) &&
 						a_target->Is( RE::FormType::ActorCharacter ) &&
-						!IsTargetVaild( attacker.get(), *a_target ) )
+						!IsTargetVaild( attacker.get(), *a_target, spell ) )
 						return 0;
 				}
 
@@ -424,7 +465,7 @@ namespace Loki {
 						auto target		= a_this->target.get();
 
 						// Spoof the VATS damage when this is a simulated friendly hit to cancel it
-						if( !IsTargetVaild( aggressor.get(), *target.get() ) )
+						if( !IsTargetVaild( aggressor.get(), *target.get(), nullptr ) )
 							a_this->totalDamage = 0;
 					}
 				}
@@ -435,6 +476,181 @@ namespace Loki {
 			{
 				auto addr = (void*)REL::Relocation<uintptr_t>( RELOCATION_ID(42845,44017) ).address();
 				MH_CreateHook( addr, thunk,	(void**)&func );
+				MH_EnableHook( addr );
+			}
+		};
+
+		template<class T>
+		struct ProjectileHandleHitHook
+		{
+			// This drops the havok hits when the target is friendly. Allowing the projectile to pass through allies.
+			static bool thunk( T* a_this, RE::hkpAllCdPointCollector* a_collector )
+			{
+				auto& hits = a_collector->hits;
+				int32_t writeIdx = 0;
+				for( auto i = 0; i < hits.size(); i++ )
+				{
+					auto& point			= hits[ i ];
+					auto hitRef			= point.rootCollidableB ? RE::TESHavokUtilities::FindCollidableRef( *point.rootCollidableB ) : nullptr;
+					auto shooterPtr		= a_this->shooter ? a_this->shooter.get() : nullptr;
+					auto shooterActor	= shooterPtr ? shooterPtr->As<RE::Actor>() : nullptr;
+					if( shooterActor && hitRef )
+					{
+						// Check if this is a friendly hit
+						if( a_this->shooter && !IsTargetVaild( shooterActor, *hitRef, a_this->spell ) )
+							continue; // Drop contact point 
+					}
+
+					// Copy the current point to last written index if contact points are deleted
+					if( writeIdx != i )
+					{
+						hits[ writeIdx ] = point;
+					}
+
+					writeIdx++;
+				}
+
+				// Resize the array to the number of remaining elements
+				a_collector->hits._size = writeIdx;
+
+				auto result = func( a_this, a_collector );
+
+				return result;
+			}
+			static inline REL::Relocation<decltype(thunk)> func;
+			static void Install( REL::ID a_vtable, uint64_t a_vfIndex = 0xBE )
+			{
+				REL::Relocation<uintptr_t> vtbl{ a_vtable };
+				func = vtbl.write_vfunc( a_vfIndex, thunk );
+			}
+		};
+
+		template<class T>
+		struct ProjectileRunTargetPickHook
+		{
+			static bool thunk( T* a_this )
+			{
+				RayHitScope scope( a_this );
+
+				auto result = func( a_this );
+
+				return result;
+			}
+			static inline REL::Relocation<decltype(thunk)> func;
+			static void Install( REL::ID a_vtable, uint64_t a_vfIndex = 0xB7 )
+			{
+				REL::Relocation<uintptr_t> vtbl{ a_vtable };
+				func = vtbl.write_vfunc( a_vfIndex, thunk );
+			}
+		};
+
+		struct RayHitCollectorAddRayHook
+		{
+			static RE::hkpCollidable* GetRootCollidable( const RE::hkpCdBody& a_body )
+			{
+				const RE::hkpCdBody* root = &a_body;
+				while( root->parent )
+				{
+					root = root->parent;
+				}
+
+				return (RE::hkpCollidable*)root;
+			}
+
+			// This drops the havok hits when the target is friendly. Allowing the projectile to pass through allies.
+			static void thunk( RE::hkpAllRayHitTempCollector* a_this, const RE::hkpCdBody& a_body, const RE::hkpShapeRayCastCollectorOutput& a_hitInfo )
+			{
+				if( rayProjectile )
+				{
+					auto shooterPtr		= rayProjectile->shooter ? rayProjectile->shooter.get() : nullptr;
+					auto shooterActor	= shooterPtr ? shooterPtr->As<RE::Actor>() : nullptr;
+					auto rootCollidable	= GetRootCollidable( a_body );
+					auto targetRef		= rootCollidable ? RE::TESHavokUtilities::FindCollidableRef( *rootCollidable ) : nullptr;
+					if( shooterActor && targetRef )
+					{
+						if( !IsTargetVaild( shooterActor, *targetRef, rayProjectile->spell ) )
+							return;
+					}
+				}
+
+				func( a_this, a_body, a_hitInfo );
+			}
+			static inline REL::Relocation<decltype(thunk)> func;
+			static void Install()
+			{
+				REL::Relocation<uintptr_t> vtbl{ RE::hkpAllRayHitTempCollector::VTABLE[0] };
+				func = vtbl.write_vfunc( 0, thunk );
+			}
+		};
+
+		//
+		// 1.6.1170 42436 Magic VATS evaluator +0x109
+		/*
+		skyrimse:$79FC2C  | 0F94C0                   | sete al                                           |
+		skyrimse:$79FC2F  | 45:33C9                  | xor r9d,r9d                                       |
+		skyrimse:$79FC32  | 45:33C0                  | xor r8d,r8d                                       |
+		skyrimse:$79FC35  | 884424 20                | mov byte ptr ss:[rsp+20],al                       |
+		skyrimse:$79FC39  | E8 C22DFCFF              | call skyrimse.7FF620D72A00                        | <--
+		skyrimse:$79FC3E  | E9 BD000000              | jmp skyrimse.7FF620DAFD00                         |
+		*/
+		struct VATSMagicEvaluationHook
+		{
+			static void thunk( RE::Actor* a_this, RE::ActorMagicCaster* a_magicCaster, bool a_forceEvaluation, RE::TESObjectREFR* a_explicitTarget, bool a_isLeftHand )
+			{
+				// Capture VATS current spell
+				MagicHitScope scope( a_magicCaster->currentSpell );
+
+				func( a_this, a_magicCaster, a_forceEvaluation, a_explicitTarget, a_isLeftHand );
+			}
+			static inline REL::Relocation<decltype(thunk)> func;
+			static void Install()
+			{
+				//auto addr = REL::Relocation<uintptr_t>( RELOCATION_ID(42436,42436), 0x109 ).address(); //0x79B7DF
+				auto addr = util::GetInjectionAddress( RELOCATION_ID(42436,42436), 
+					"45 33 ?? 45 33 ?? 88 ?? 24 20 E8", 0xA, "E8" );
+
+				if( !addr )
+					REX::FAIL( "Cannot find target instruction for VATSMagicEvaluationHook" );
+
+				stl::write_thunk_call<VATSMagicEvaluationHook>( addr );
+			}
+		};
+
+		// TODO: SE Support
+		struct VATSAddCommandHook
+		{
+			static inline thread_local bool shouldCancelVATS = false;
+			static void thunk( RE::VATS* a_VATS, RE::VATSCommand* a_cmd )
+			{
+				// Cancel VATS if the target is friendly
+				if( projectileSpell )
+				{
+					auto targetRef = a_cmd->targetHandle.get().get();
+					shouldCancelVATS = targetRef && !IsTargetVaild( RE::PlayerCharacter::GetSingleton(), *targetRef, projectileSpell );
+				}
+
+				// if VATS is cancelled, free the memory without sending it because VATSCommand is normally freed by the VATS singleton
+				if( shouldCancelVATS )
+				{
+					shouldCancelVATS = false;
+					RE::free( a_cmd );
+				}
+				else // Lets everything else through
+				{
+					func( a_VATS, a_cmd );
+				}
+			}
+			static inline REL::Relocation<decltype(thunk)> func;
+			static void Install()
+			{
+				auto addr = (void*)REL::Relocation<uintptr_t>( RELOCATION_ID(44286,44286) ).address(); //0x7F1B70
+
+				MH_CreateHook(
+					addr,
+					thunk,
+					(void**)&func
+				);
+
 				MH_EnableHook( addr );
 			}
 		};
@@ -468,7 +684,8 @@ namespace Loki {
 		static void SweepFunction(RE::Character* a_victim, RE::Actor* a_aggressor, std::int64_t a3, char a4, float a5);
 		static void ArrowFunction(RE::Character* a_victim, RE::Actor* a_aggressor, std::int64_t a3, char a4, float a5);
 
-		static bool IsTargetVaild(RE::Actor* a_this, RE::TESObjectREFR& a_target);
+		static bool IsTargetVaildHook(RE::Actor* a_this, RE::TESObjectREFR& a_target );
+		static bool IsTargetVaild(RE::Actor* a_this, RE::TESObjectREFR& a_target, RE::MagicItem* a_sourceSpell = nullptr );
 
 		static inline REL::Relocation<decltype(MeleeFunction)> _MeleeFunction;
 		static inline REL::Relocation<decltype(SweepFunction)> _SweepFunction;

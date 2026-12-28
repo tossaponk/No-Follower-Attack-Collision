@@ -91,12 +91,12 @@ void Loki::NoFollowerAttackCollision::InstallVaildTargetHook()
 	// REL::ID(261397) SE
 	// REL::ID(207886) AE
 	REL::Relocation<uintptr_t> vtbl{ RELOCATION_AUTO(261397, 207886) };
-	funcCheckValidTargetOriginal = vtbl.write_vfunc( 0xD6, &Loki::NoFollowerAttackCollision::IsTargetVaild );
+	funcCheckValidTargetOriginal = vtbl.write_vfunc( 0xD6, &Loki::NoFollowerAttackCollision::IsTargetVaildHook );
 
 	// REL::ID(261916) SE
 	// REL::ID(208040) AE
 	REL::Relocation<uintptr_t> vtblPC{ RELOCATION_AUTO(261916, 208040) };
-	funcPCCheckValidTargetOriginal = vtblPC.write_vfunc( 0xD6, &Loki::NoFollowerAttackCollision::IsTargetVaild );
+	funcPCCheckValidTargetOriginal = vtblPC.write_vfunc( 0xD6, &Loki::NoFollowerAttackCollision::IsTargetVaildHook );
 }
 
 void Loki::NoFollowerAttackCollision::InstallInputSink() {
@@ -108,7 +108,7 @@ void Loki::NoFollowerAttackCollision::MeleeFunction(RE::Character* a_aggressor, 
 
 	if (!a_victim || !a_aggressor || !toggle) { return _MeleeFunction(a_aggressor, a_victim, a3, a4, a5); }
 
-	if( !IsTargetVaild( a_aggressor, *a_victim ) ) return;
+	if( !IsTargetVaild( a_aggressor, *a_victim, nullptr ) ) return;
 
 	return _MeleeFunction(a_aggressor, a_victim, a3, a4, a5);
 
@@ -118,7 +118,7 @@ void Loki::NoFollowerAttackCollision::SweepFunction(RE::Character* a_aggressor, 
 
 	if (!a_victim || !a_aggressor || !toggle) { return _SweepFunction(a_aggressor, a_victim, a3, a4, a5); }
 
-	if( !IsTargetVaild( a_aggressor, *a_victim ) ) return;
+	if( !IsTargetVaild( a_aggressor, *a_victim, nullptr ) ) return;
 
 	return _SweepFunction(a_aggressor, a_victim, a3, a4, a5);
 
@@ -128,10 +128,15 @@ void Loki::NoFollowerAttackCollision::ArrowFunction(RE::Character* a_aggressor, 
 
 	if (!a_victim || !a_aggressor || !toggle) { return _ArrowFunction(a_aggressor, a_victim, a3, a4, a5); }
 
-	if( !IsTargetVaild( a_aggressor, *a_victim ) ) return;
+	if( !IsTargetVaild( a_aggressor, *a_victim, nullptr ) ) return;
 
 	return _ArrowFunction(a_aggressor, a_victim, a3, a4, a5);
 
+}
+
+bool Loki::NoFollowerAttackCollision::IsTargetVaildHook( RE::Actor* a_this, RE::TESObjectREFR& a_target )
+{
+	return IsTargetVaild( a_this, a_target, nullptr );
 }
 
 RE::Actor* GetRootController( RE::Actor* a_actor )
@@ -191,7 +196,7 @@ bool IsInsidePlayerCombatGroup( RE::Actor* a_actor )
 	return combatGroup && combatGroup == player->GetCombatGroup();
 }
 
-bool Loki::NoFollowerAttackCollision::IsTargetVaild( RE::Actor* a_this, RE::TESObjectREFR& a_target )
+bool Loki::NoFollowerAttackCollision::IsTargetVaild( RE::Actor* a_this, RE::TESObjectREFR& a_target, RE::MagicItem* a_sourceSpell )
 {
 	bool isValid = true;
 	if( a_target.Is( RE::FormType::ActorCharacter ) && toggle )
@@ -201,6 +206,11 @@ bool Loki::NoFollowerAttackCollision::IsTargetVaild( RE::Actor* a_this, RE::TESO
 		{
 			auto targetController		= GetRootController( target );
 			auto thisController			= GetRootController( a_this );
+
+			// Allow non-hostile spells to hit regardless of friend status
+			bool isAttackHostile		= a_sourceSpell ? a_sourceSpell->hostileCount > 0 : true;
+			if( !isAttackHostile )
+				return true;
 
 			bool isThisPlayer			= a_this->IsPlayerRef();
 			bool isThisTeammate			= a_this->IsPlayerTeammate();
@@ -236,13 +246,13 @@ bool Loki::NoFollowerAttackCollision::IsTargetVaild( RE::Actor* a_this, RE::TESO
 	// 41241
 	if( a_this->IsPlayerRef() )
 	{
-		using func_t = decltype(&IsTargetVaild);
+		using func_t = bool( RE::Actor*, RE::TESObjectREFR& );// decltype(&IsTargetVaild);
 		REL::Relocation<func_t> func( funcPCCheckValidTargetOriginal );
 		return isValid && func( a_this, a_target );
 	}
 	else
 	{
-		using func_t = decltype(&IsTargetVaild);
+		using func_t = bool( RE::Actor*, RE::TESObjectREFR& );
 		REL::Relocation<func_t> func( funcCheckValidTargetOriginal );
 		return isValid && func( a_this, a_target );
 	}
