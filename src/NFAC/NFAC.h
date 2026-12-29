@@ -43,6 +43,11 @@ namespace
 
 namespace Loki {
 
+	static inline uint32_t GetCurrentGameRuntimeMS()
+	{
+		return  RE::BSTimer::GetSingleton()->unk20;
+	}
+
 	class OnInput :
 		public RE::BSTEventSink<RE::InputEvent*> {
 
@@ -147,6 +152,7 @@ namespace Loki {
 			disableOutsideCombat = ini.GetBoolValue("SETTINGS", "bDisableOutsideCombat", false);
 			aggressiveDamageHook = ini.GetBoolValue("SETTINGS", "bAggressiveDamageHook", false);
 			projectilePassthrough = ini.GetBoolValue("SETTINGS", "bProjectilePassthrough", true);
+			combatGraceTime = (uint32_t)(ini.GetDoubleValue("SETTINGS", "fCombatGraceTime", 5.0f) * 1000);
 		}
 		~NoFollowerAttackCollision() {
 
@@ -658,6 +664,28 @@ namespace Loki {
 			}
 		};
 
+		struct PlayerUpdateCombatHook
+		{
+			static inline bool lastCombatState = false;
+			static void thunk( RE::PlayerCharacter* a_this )
+			{
+				func( a_this );
+
+				lastCombatState = a_this->IsInCombat();
+
+				if( a_this->IsInCombat() )
+				{
+					playerLastInCombatMS = GetCurrentGameRuntimeMS();
+				}
+			}
+			static inline REL::Relocation<decltype(thunk)> func;
+			static void Install()
+			{
+				REL::Relocation<uintptr_t> vtbl{ RE::PlayerCharacter::VTABLE[0] };
+				func = vtbl.write_vfunc( 0xE4, thunk );
+			}
+		};
+
 		// For debugging only
 		struct OnHitEventSink : public RE::BSTEventSink<RE::TESHitEvent>
 		{
@@ -677,10 +705,13 @@ namespace Loki {
 		static void InstallInputSink();
 
 		static inline std::uint32_t toggleKey;
-		static inline bool protectNeutralActor;
-		static inline bool disableOutsideCombat;
-		static inline bool aggressiveDamageHook;
-		static inline bool projectilePassthrough;
+		static inline bool		protectNeutralActor;
+		static inline bool		disableOutsideCombat;
+		static inline bool		aggressiveDamageHook;
+		static inline bool		projectilePassthrough;
+		static inline uint32_t	combatGraceTime;
+
+		static inline uint32_t	playerLastInCombatMS = 0;
 
 	private:
 		// RCX = Aggressor, RDX = Victim, R8 = ???, R9 = ???, XMM0 = ???
@@ -690,6 +721,8 @@ namespace Loki {
 
 		static bool IsTargetVaildHook(RE::Actor* a_this, RE::TESObjectREFR& a_target );
 		static bool IsTargetVaild(RE::Actor* a_this, RE::TESObjectREFR& a_target, RE::MagicItem* a_sourceSpell = nullptr );
+
+		static bool ShouldProtectAlly();
 
 		static inline REL::Relocation<decltype(MeleeFunction)> _MeleeFunction;
 		static inline REL::Relocation<decltype(SweepFunction)> _SweepFunction;

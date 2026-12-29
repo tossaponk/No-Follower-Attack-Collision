@@ -237,7 +237,7 @@ bool Loki::NoFollowerAttackCollision::IsTargetVaild( RE::Actor* a_this, RE::TESO
 			}
 
 			// Override valid status if set to disable outside combat
-			if( !isValid && disableOutsideCombat && !a_this->IsInCombat() )
+			if( !isValid && !ShouldProtectAlly() )
 				isValid = true;
 		}
 	}
@@ -258,6 +258,17 @@ bool Loki::NoFollowerAttackCollision::IsTargetVaild( RE::Actor* a_this, RE::TESO
 	}
 }
 
+bool Loki::NoFollowerAttackCollision::ShouldProtectAlly()
+{
+	auto player = RE::PlayerCharacter::GetSingleton();
+	if( disableOutsideCombat && player && !player->IsInCombat() )
+	{
+		if( GetCurrentGameRuntimeMS() > playerLastInCombatMS + combatGraceTime )
+			return false;
+	}
+
+	return true;
+}
 
 RE::BSEventNotifyControl Loki::OnInput::ProcessEvent(RE::InputEvent* const* a_event, RE::BSTEventSource<RE::InputEvent*>* a_eventSource) {
 	using EventType = RE::INPUT_EVENT_TYPE;

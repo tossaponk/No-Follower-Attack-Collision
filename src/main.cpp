@@ -50,6 +50,7 @@ static void SKSEMessageHandler(SKSE::MessagingInterface::Message* message) {
 			Loki::NoFollowerAttackCollision::VATSAddCommandHook::Install();
 			Loki::NoFollowerAttackCollision::VATSMagicEvaluationHook::Install();
 			Loki::NoFollowerAttackCollision::RayHitCollectorAddRayHook::Install();
+			Loki::NoFollowerAttackCollision::PlayerUpdateCombatHook::Install();
 			break;
 		}
 		case SKSE::MessagingInterface::kPostPostLoad: {

@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.20)
 set(NAME "NoFollowerAttackCollisionPlus" CACHE STRING "")
-set(VERSION 3.4 CACHE STRING "")
+set(VERSION 3.5 CACHE STRING "")
 set(AE_VERSION 0)
 set(SE_VERSION 0)
 set(VR_VERSION 0)
