@@ -233,7 +233,9 @@ bool Loki::NoFollowerAttackCollision::IsTargetVaild( RE::Actor* a_this, RE::TESO
 			{
 				// If a neutral is controlled by any hostile in the chain of command, do not protect it.
 				// This allow a summoned creature owned by hostile actor to be attacked.
-				isValid = IsControllerHostileToActor( a_this, target );
+				isValid =
+					IsControllerHostileToActor( a_this, target ) ||
+					IsControllerHostileToActor( thisController, target );
 			}
 
 			// Override valid status if set to disable outside combat
